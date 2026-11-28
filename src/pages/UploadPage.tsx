@@ -9,8 +9,10 @@ import {
   XCircle,
   Sparkles,
   Sliders,
+  Globe,
 } from 'lucide-react';
 import { StudioLayout } from '../components/StudioLayout';
+import { EmbedCapturePanel } from '../components/EmbedCapturePanel';
 import { useStudio } from '../context/StudioContext';
 import { probeVideoMetadata, validateVideoFile } from '../engine/video-loader';
 import {
@@ -217,14 +219,14 @@ export function UploadPage() {
   return (
     <StudioLayout
       title="Video Import"
-      subtitle="Load a local video file or fetch a CORS-enabled direct video URL strictly inside your browser"
+      subtitle="Load a local video file, fetch a CORS-enabled direct URL, or preview and capture a supported embed inside your browser"
     >
       <div className="max-w-4xl mx-auto space-y-6">
         {/* Import Source Switcher */}
         <div
           role="tablist"
           aria-label="Video import method"
-          className="inline-flex p-1 rounded-xl bg-black/5 dark:bg-[#10141D] border border-black/10 dark:border-white/[0.08]"
+          className="inline-flex flex-wrap gap-1 p-1 rounded-xl bg-black/5 dark:bg-[#10141D] border border-black/10 dark:border-white/[0.08]"
         >
           <button
             type="button"
@@ -261,6 +263,24 @@ export function UploadPage() {
           >
             <Link2 className="w-4 h-4" aria-hidden="true" />
             <span>Direct Video URL</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={uploadMode === 'embed'}
+            onClick={() => {
+              setUploadMode('embed');
+              setError(null);
+              setErrorPlatform(null);
+            }}
+            className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-colors ${
+              uploadMode === 'embed'
+                ? 'bg-[#7965FF] text-white'
+                : 'text-[#525D73] dark:text-[#929BAD] hover:text-[#111625] dark:hover:text-[#F5F7FF]'
+            }`}
+          >
+            <Globe className="w-4 h-4" aria-hidden="true" />
+            <span>Embed &amp; Capture</span>
           </button>
         </div>
 
@@ -318,7 +338,7 @@ export function UploadPage() {
               )}
             </div>
           </div>
-        ) : (
+        ) : uploadMode === 'url' ? (
           /* Dedicated Direct Video URL Import Panel */
           <form onSubmit={handleUrlImport} className="cf-surface rounded-2xl p-6 space-y-4">
             <div className="flex items-start gap-3">
@@ -391,9 +411,17 @@ export function UploadPage() {
             )}
 
             <p className="text-[11px] text-[#525D73] dark:text-[#929BAD] leading-relaxed">
-              Browser-only note: Social media page links (YouTube, Instagram, TikTok, Facebook) cannot be imported directly because those platforms block cross-origin browser downloads. Max import size: {settings.maxImportSizeMb} MB.
+              Browser-only note: Social media page links (YouTube, Instagram, TikTok, Facebook) cannot be fetched as raw files directly. Use Embed &amp; Capture for supported embed playback or Local File Upload for files on disk. Max import size: {settings.maxImportSizeMb} MB.
             </p>
           </form>
+        ) : (
+          <EmbedCapturePanel
+            onSwitchMode={(mode) => {
+              setUploadMode(mode);
+              setError(null);
+              setErrorPlatform(null);
+            }}
+          />
         )}
 
         {error && (

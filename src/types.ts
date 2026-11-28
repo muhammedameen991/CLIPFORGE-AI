@@ -93,8 +93,9 @@ export interface VideoMetadata {
   height: number;
   fps: number | null;
   hasAudio: boolean;
-  sourceType: 'upload' | 'recording' | 'url';
+  sourceType: 'upload' | 'recording' | 'url' | 'embed-capture';
   sourceUrl?: string;
+  embedProvider?: string;
   opfsFileName?: string;
   decodableInBrowser: boolean;
 }

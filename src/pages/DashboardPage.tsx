@@ -12,6 +12,7 @@ import {
   X,
   HardDrive,
   Cpu,
+  Globe,
 } from 'lucide-react';
 import { StudioLayout } from '../components/StudioLayout';
 import { useStudio } from '../context/StudioContext';
@@ -71,7 +72,7 @@ export function DashboardPage() {
     >
       <div className="space-y-8">
         {/* Quick Entry Actions */}
-        <section aria-label="Quick actions" className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <section aria-label="Quick actions" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           <button
             type="button"
             onClick={() => navigate('new-project')}
@@ -122,6 +123,25 @@ export function DashboardPage() {
               <h2 className="font-display font-semibold text-base">Direct Video URL</h2>
               <p className="text-xs text-[#525D73] dark:text-[#929BAD] mt-1">
                 Fetch CORS-enabled MP4/WebM links into OPFS locally.
+              </p>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setUploadMode('embed');
+              navigate('upload');
+            }}
+            className="cf-surface rounded-xl p-5 text-left hover:border-[#7965FF]/50 transition-colors flex items-start gap-4"
+          >
+            <div className="p-2.5 rounded-lg bg-[#7965FF]/15 text-[#7965FF] shrink-0">
+              <Globe className="w-5 h-5" aria-hidden="true" />
+            </div>
+            <div>
+              <h2 className="font-display font-semibold text-base">Embed &amp; Capture</h2>
+              <p className="text-xs text-[#525D73] dark:text-[#929BAD] mt-1">
+                Load supported embeds, pick clip timestamps, and capture with consent.
               </p>
             </div>
           </button>

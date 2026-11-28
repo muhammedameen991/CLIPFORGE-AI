@@ -59,8 +59,8 @@ export function validateVideoFile(
 export async function probeVideoMetadata(
   file: File | Blob,
   fileName: string,
-  sourceType: 'upload' | 'recording' | 'url',
-  extras?: { sourceUrl?: string; opfsFileName?: string }
+  sourceType: 'upload' | 'recording' | 'url' | 'embed-capture',
+  extras?: { sourceUrl?: string; embedProvider?: string; opfsFileName?: string }
 ): Promise<{ metadata: VideoMetadata; objectUrl: string }> {
   const objectUrl = URL.createObjectURL(file);
   const video = document.createElement('video');
@@ -128,6 +128,7 @@ export async function probeVideoMetadata(
       hasAudio,
       sourceType,
       sourceUrl: extras?.sourceUrl,
+      embedProvider: extras?.embedProvider,
       opfsFileName: extras?.opfsFileName,
       decodableInBrowser: true,
     };

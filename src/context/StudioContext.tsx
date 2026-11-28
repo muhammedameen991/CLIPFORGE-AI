@@ -9,6 +9,7 @@ import type {
   VideoMetadata,
 } from '../types';
 import {
+  buildDefaultClipStyle,
   clearAllProjects,
   createNewProjectRecord,
   DEFAULT_SETTINGS,
@@ -40,8 +41,8 @@ import type { ToastItem } from '../components/Toast';
 interface StudioContextValue {
   currentPage: PageId;
   navigate: (page: PageId) => void;
-  uploadMode: 'file' | 'url';
-  setUploadMode: (mode: 'file' | 'url') => void;
+  uploadMode: 'file' | 'url' | 'embed';
+  setUploadMode: (mode: 'file' | 'url' | 'embed') => void;
   projects: ProjectRecord[];
   activeProject: ProjectRecord | null;
   sourceFile: File | Blob | null;
@@ -62,7 +63,8 @@ interface StudioContextValue {
   attachVideoToProject: (
     file: File | Blob,
     metadata: VideoMetadata,
-    objectUrl: string
+    objectUrl: string,
+    options?: { createInitialClip?: boolean; clipTitle?: string }
   ) => Promise<void>;
   removeVideoFromProject: () => Promise<void>;
   updateActiveProject: (updater: (prev: ProjectRecord) => ProjectRecord) => Promise<void>;
@@ -102,7 +104,7 @@ function getInitialPage(): PageId {
 
 export function StudioProvider({ children }: { children: React.ReactNode }) {
   const [currentPage, setCurrentPage] = useState<PageId>(getInitialPage);
-  const [uploadMode, setUploadMode] = useState<'file' | 'url'>('file');
+  const [uploadMode, setUploadMode] = useState<'file' | 'url' | 'embed'>('file');
   const [projects, setProjects] = useState<ProjectRecord[]>([]);
   const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
   const [sourceFile, setSourceFile] = useState<File | Blob | null>(null);
@@ -331,7 +333,12 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
   );
 
   const attachVideoToProject = useCallback(
-    async (file: File | Blob, metadata: VideoMetadata, objectUrl: string) => {
+    async (
+      file: File | Blob,
+      metadata: VideoMetadata,
+      objectUrl: string,
+      options?: { createInitialClip?: boolean; clipTitle?: string }
+    ) => {
       let targetId = activeProjectId;
       let targetProj = projects.find((p) => p.id === targetId) ?? null;
 
@@ -361,6 +368,44 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
         storedBlob = await saveProjectVideoBlob(targetId!, file);
       }
 
+      let initialClips: ProjectRecord['clips'] = [];
+      let initialActiveClipId: string | null = null;
+      if (options?.createInitialClip) {
+        const clipId = generateId('clip');
+        const clipDuration = Math.max(0.5, Number((metadata.duration || 5).toFixed(2)));
+        initialClips = [
+          {
+            id: clipId,
+            projectId: targetProj.id,
+            title: options.clipTitle || 'Captured Segment',
+            startTime: 0,
+            endTime: clipDuration,
+            thumbnailDataUrl: null,
+            crop: {
+              mode: settings.defaultCropMode,
+              manualX: 0.5,
+              manualY: 0.5,
+              zoom: 1,
+              backgroundColor: '#090B10',
+              faceKeyframes: [],
+            },
+            subtitleStyle: buildDefaultClipStyle(settings),
+            cues: [],
+            audioVolume: 1,
+            analysisMeta: {
+              score: 100,
+              reasons: ['Captured local segment'],
+              speechDensity: 0,
+              audioEnergy: 0,
+              sceneAligned: false,
+              hasFace: false,
+            },
+            exportStatus: 'not-exported',
+          },
+        ];
+        initialActiveClipId = clipId;
+      }
+
       const updated: ProjectRecord = {
         ...targetProj,
         updatedAt: Date.now(),
@@ -368,8 +413,8 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
         hasStoredBlob: storedBlob,
         transcript: [],
         sceneChanges: [],
-        clips: [],
-        activeClipId: null,
+        clips: initialClips,
+        activeClipId: initialActiveClipId,
       };
 
       await saveProject(updated);

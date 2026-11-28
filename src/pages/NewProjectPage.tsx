@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Upload, Video, Link2, ArrowRight } from 'lucide-react';
+import { Upload, Video, Link2, Globe, ArrowRight } from 'lucide-react';
 import { StudioLayout } from '../components/StudioLayout';
 import { useStudio } from '../context/StudioContext';
 import { SUBTITLE_TEMPLATES } from '../engine/subtitle-engine';
@@ -16,7 +16,7 @@ export function NewProjectPage() {
   const [subtitleTemplate, setSubtitleTemplate] = useState<SubtitleTemplateId>(
     settings.defaultSubtitleTemplate
   );
-  const [destination, setDestination] = useState<'upload' | 'url' | 'recorder'>('upload');
+  const [destination, setDestination] = useState<'upload' | 'url' | 'embed' | 'recorder'>('upload');
   const [submitting, setSubmitting] = useState(false);
 
   const handleCreate = async (e: React.FormEvent) => {
@@ -26,6 +26,8 @@ export function NewProjectPage() {
     try {
       if (destination === 'url') {
         setUploadMode('url');
+      } else if (destination === 'embed') {
+        setUploadMode('embed');
       } else if (destination === 'upload') {
         setUploadMode('file');
       }
@@ -144,7 +146,7 @@ export function NewProjectPage() {
 
         <div className="space-y-2">
           <span className="block text-sm font-semibold">Video Source</span>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <button
               type="button"
               onClick={() => setDestination('upload')}
@@ -174,6 +176,22 @@ export function NewProjectPage() {
               <div>
                 <p className="text-sm font-semibold">Direct URL</p>
                 <p className="text-xs text-[#525D73] dark:text-[#929BAD]">CORS MP4 / WebM</p>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setDestination('embed')}
+              className={`p-4 rounded-xl border text-left flex items-center gap-3 transition-colors ${
+                destination === 'embed'
+                  ? 'border-[#7965FF] bg-[#7965FF]/10'
+                  : 'border-black/10 dark:border-white/[0.08] hover:bg-black/5 dark:hover:bg-white/[0.04]'
+              }`}
+            >
+              <Globe className="w-5 h-5 text-[#7965FF] shrink-0" aria-hidden="true" />
+              <div>
+                <p className="text-sm font-semibold">Embed &amp; Capture</p>
+                <p className="text-xs text-[#525D73] dark:text-[#929BAD]">YouTube / Vimeo Embed</p>
               </div>
             </button>
 

@@ -133,3 +133,102 @@ export async function extractAudio16kWavWithFFmpeg(file: File | Blob): Promise<F
     }
   }
 }
+
+export async function trimCaptureWithFFmpeg(params: {
+  file: File | Blob;
+  startTime: number;
+  endTime: number;
+  lowMemoryMode: boolean;
+  signal?: AbortSignal;
+  onProgress?: (percent: number, message: string) => void;
+}): Promise<File> {
+  const { file, startTime, endTime, lowMemoryMode, signal, onProgress } = params;
+  const duration = Math.max(0.5, endTime - startTime);
+
+  if (signal?.aborted) {
+    throw new DOMException('Cancelled', 'AbortError');
+  }
+
+  onProgress?.(8, 'Loading FFmpeg WebAssembly runtime…');
+  const ffmpeg = await loadFFmpeg();
+  if (signal?.aborted) {
+    throw new DOMException('Cancelled', 'AbortError');
+  }
+
+  const { inputPath, cleanup } = await mountOrWriteInput(ffmpeg, file, 'capture_input.webm');
+  const outName = `capture_trimmed_${Date.now()}.mp4`;
+
+  const progressHandler = ({ progress }: { progress: number }) => {
+    const pct = Math.min(96, Math.max(15, Math.round(15 + progress * 80)));
+    onProgress?.(pct, 'Trimming & encoding MP4 locally…');
+  };
+  ffmpeg.on('progress', progressHandler);
+
+  try {
+    onProgress?.(14, 'Preparing local MP4 trim…');
+    const args: string[] = [
+      '-ss',
+      startTime.toFixed(2),
+      '-i',
+      inputPath,
+      '-t',
+      duration.toFixed(2),
+      '-c:v',
+      'libx264',
+      '-preset',
+      'ultrafast',
+      '-crf',
+      lowMemoryMode ? '27' : '23',
+      '-pix_fmt',
+      'yuv420p',
+    ];
+
+    if (lowMemoryMode) {
+      args.push('-vf', 'scale=min(1280\\,iw):-2');
+    }
+
+    args.push('-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', outName);
+
+    const exitCode = await ffmpeg.exec(args, undefined, { signal });
+    if (signal?.aborted) {
+      throw new DOMException('Cancelled', 'AbortError');
+    }
+    if (exitCode !== 0) {
+      throw new Error('FFmpeg exited with an error while processing this recording.');
+    }
+
+    onProgress?.(98, 'Reading processed MP4 file…');
+    const raw = await ffmpeg.readFile(outName);
+    if (!(raw instanceof Uint8Array) || raw.byteLength === 0) {
+      throw new Error('Processed MP4 file was empty.');
+    }
+
+    const copy = new Uint8Array(raw.byteLength);
+    copy.set(raw);
+    const outFile = new File([copy], `embed_capture_${Date.now()}.mp4`, {
+      type: 'video/mp4',
+    });
+    onProgress?.(100, 'Processed MP4 ready.');
+    return outFile;
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'AbortError') {
+      throw err;
+    }
+    const msg = err instanceof Error ? err.message : String(err);
+    if (/memory|oom|out of memory|allocation/i.test(msg)) {
+      throw new Error(
+        'Insufficient browser memory while processing with FFmpeg.wasm. Enable Low-Memory Mode in Settings or import the original WebM recording directly.'
+      );
+    }
+    throw err instanceof Error ? err : new Error(msg);
+  } finally {
+    ffmpeg.off('progress', progressHandler);
+    await cleanup();
+    try {
+      await ffmpeg.deleteFile(outName);
+    } catch {
+      // ignore
+    }
+  }
+}
+

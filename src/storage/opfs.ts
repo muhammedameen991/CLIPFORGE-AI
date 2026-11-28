@@ -117,3 +117,22 @@ export async function clearAllOpfsMedia(): Promise<void> {
     // ignore
   }
 }
+
+export async function saveBlobToOpfs(
+  uniqueFileName: string,
+  blob: Blob,
+  mimeType: string,
+  displayFileName: string
+): Promise<{ file: File; opfsFileName: string } | null> {
+  const session = await createOpfsWriteSession(uniqueFileName);
+  if (!session) return null;
+  try {
+    const buf = new Uint8Array(await blob.arrayBuffer());
+    await session.writeChunk(buf);
+    const file = await session.finalize(mimeType, displayFileName);
+    return { file, opfsFileName: session.fileName };
+  } catch {
+    await session.abort();
+    return null;
+  }
+}
