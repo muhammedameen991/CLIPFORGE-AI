@@ -1,0 +1,6 @@
+{
+  "name": "CLIPFORGE AI",
+  "description": "One Long Video. Unlimited Possibilities. Privacy-first, browser-based AI video-to-shorts editor with local transcription, smart vertical framing, synchronized subtitles, and local MP4/WebM exports.",
+  "requestFramePermissions": ["camera", "microphone"],
+  "majorCapabilities": []
+}
